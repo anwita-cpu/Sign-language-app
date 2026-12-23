@@ -7,6 +7,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Hind:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="main.css">
   <script src="i18n.js"></script>
+  <style>
+    /* Quiz clips where the person stands in the middle (view: "middle" in signs.js):
+       keep both hands in the picture, and cover the video title so it can't give the answer away */
+    .video-box.crop.middle iframe { margin-left: -58%; }
+    .video-box.crop.middle::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 42px; background: #1A1736; }
+  </style>
 </head>
 <body class="lesson-page">
   <main>
@@ -314,6 +320,7 @@
       const answerKey = quizQueue.shift();
       const answer = signs[answerKey];
       show(quizScreen);
+      document.querySelector("#quiz-screen .video-box").classList.toggle("middle", answer.view === "middle");
       playSign("quiz-video", answer);
       feedback.textContent = "";
       continueBtn.hidden = true;
@@ -427,3 +434,4 @@
   </script>
 </body>
 </html>
+
