@@ -1,4 +1,4 @@
-// =====================================================
+ // =====================================================
 // SIGNIFY: all your signs and stops, in one place.
 // Used by main.html (home) and lesson.html.
 // To add a word: add it to `signs`, then to a stop in `lessons`.
@@ -24,6 +24,15 @@ const signs = {
   baby:       { en: "Baby",       hi: "शिशु",   emoji: "👶", video: PEOPLE, start: 143, end: 149 },
   child:      { en: "Child",      hi: "बच्चा",  emoji: "🧒", video: PEOPLE, start: 157, end: 160 },
   friend:     { en: "Friend",     hi: "दोस्त",  emoji: "🤝", video: PEOPLE, start: 185, end: 191 },
+  // Needs (one short clip per word, from the ISLRTC dictionary)
+  // view: "middle" = the person stands in the middle, so the quiz crops it differently
+  hungry:     { en: "Hungry",     hi: "भूख",    emoji: "🍽️", video: "Hx_qIWAYD-g", start: 0, end: 5, view: "middle" },
+  thirsty:    { en: "Thirsty",    hi: "प्यास",   emoji: "🥤", video: "wNm_sRMVOME", start: 0, end: 4, view: "middle" },
+  sleep:      { en: "Sleep",      hi: "नींद",    emoji: "😴", video: "nIBj-sIAi3s", start: 0, end: 4, view: "middle" },
+  tired:      { en: "Tired",      hi: "थकान",   emoji: "🥱", video: "r9DiSHym81k", start: 0, end: 5, view: "middle" },
+  bathroom:   { en: "Bathroom",   hi: "बाथरूम", emoji: "🚽", video: "5rku2NSGq94", start: 0, end: 4, view: "middle" },
+  bath:       { en: "Bath",       hi: "नहाना",   emoji: "🛁", video: "Ah8zB8BQYek", start: 0, end: 5, view: "middle" },
+  home:       { en: "Home",       hi: "घर",     emoji: "🏠", video: "U--0FZU2bDg", start: 0, end: 5, view: "middle" },
 };
 
 // ===== 2. WHAT EACH STOP TEACHES (matches the stops on river.html) =====
@@ -32,7 +41,7 @@ const lessons = {
   2: { type: "quiz",  words: ["water", "milk", "roti", "rice", "banana", "apple", "vegetables"] },   // Food quiz
   3: { type: "learn", words: ["father", "mother", "brother", "sister", "baby", "child", "friend"] }, // Family
   4: { type: "quiz",  words: ["father", "mother", "brother", "sister", "baby", "child", "friend"] }, // Family quiz
-  // 5: Needs, coming soon
+  5: { type: "learn", words: ["hungry", "thirsty", "sleep", "tired", "bathroom", "bath", "home"] },  // Needs
   // 6: Help, coming soon
   // 7: Needs + Help quiz, coming soon
   // 8: Feelings, coming soon
@@ -75,6 +84,13 @@ const translations = {
   baby:       { bn: "শিশু",    mr: "बाळ",    te: "శిశువు",     ta: "குழந்தை",    gu: "શિશુ",    kn: "ಶಿಶು",      or: "ଶିଶୁ",  ml: "കുഞ്ഞ്",    pa: "ਸ਼ਿਸ਼ੂ" },
   child:      { bn: "বাচ্চা",  mr: "मूल",    te: "పిల్ల",      ta: "பிள்ளை",     gu: "બાળક",    kn: "ಮಗು",       or: "ପିଲା",  ml: "കുട്ടി",     pa: "ਬੱਚਾ" },
   friend:     { bn: "বন্ধু",   mr: "मित्र",  te: "స్నేహితుడు", ta: "நண்பன்",     gu: "મિત્ર",   kn: "ಸ್ನೇಹಿತ",    or: "ବନ୍ଧୁ", ml: "സുഹൃത്ത്",  pa: "ਦੋਸਤ" },
+  hungry:     { bn: "ক্ষুধা", mr: "भूक", te: "ఆకలి", ta: "பசி", gu: "ભૂખ", kn: "ಹಸಿವು", or: "ଭୋକ", ml: "വിശപ്പ്", pa: "ਭੁੱਖ" },
+  thirsty:    { bn: "তৃষ্ণা", mr: "तहान", te: "దాహం", ta: "தாகம்", gu: "તરસ", kn: "ಬಾಯಾರಿಕೆ", or: "ଶୋଷ", ml: "ദാഹം", pa: "ਪਿਆਸ" },
+  sleep:      { bn: "ঘুম", mr: "झोप", te: "నిద్ర", ta: "தூக்கம்", gu: "ઊંઘ", kn: "ನಿದ್ರೆ", or: "ନିଦ", ml: "ഉറക്കം", pa: "ਨੀਂਦ" },
+  tired:      { bn: "ক্লান্তি", mr: "थकवा", te: "అలసట", ta: "சோர்வு", gu: "થાક", kn: "ಆಯಾಸ", or: "ଥକାପଣ", ml: "ക്ഷീണം", pa: "ਥਕਾਵਟ" },
+  bathroom:   { bn: "বাথরুম", mr: "बाथरूम", te: "బాత్రూమ్", ta: "குளியலறை", gu: "બાથરૂમ", kn: "ಬಾತ್‌ರೂಮ್", or: "ବାଥରୁମ", ml: "ബാത്ത്റൂം", pa: "ਬਾਥਰੂਮ" },
+  bath:       { bn: "স্নান", mr: "आंघोळ", te: "స్నానం", ta: "குளியல்", gu: "સ્નાન", kn: "ಸ್ನಾನ", or: "ଗାଧୋଇବା", ml: "കുളി", pa: "ਨਹਾਉਣਾ" },
+  home:       { bn: "বাড়ি", mr: "घर", te: "ఇల్లు", ta: "வீடு", gu: "ઘર", kn: "ಮನೆ", or: "ଘର", ml: "വീട്", pa: "ਘਰ" },
 };
 
 // The word for a sign in any language (falls back to English)
