@@ -201,11 +201,11 @@
     try { progress = parseInt(localStorage.getItem("signify-progress")) || 0; } catch (e) {}
     try { profile = JSON.parse(localStorage.getItem("signify-profile")); } catch (e) {}
 
-    // Name + avatar
+    // Name + avatar (myName = you, name = the person you're learning for)
     document.getElementById("hello").textContent = t("namaste");
-    if (profile && profile.name) {
-      document.getElementById("hello").textContent = t("namaste_name", { name: profile.name });
-      document.getElementById("avatar").textContent = profile.name.charAt(0).toUpperCase();
+    if (profile && profile.myName) {
+      document.getElementById("hello").textContent = t("namaste_name", { name: profile.myName });
+      document.getElementById("avatar").textContent = profile.myName.charAt(0).toUpperCase();
     }
 
     // Streak + this week: remember each day the app is opened
@@ -314,7 +314,7 @@
       document.getElementById("pc-title").textContent = t("profile");
       document.getElementById("pc-sub").textContent = t("pc_done");
       document.getElementById("pc-btn").textContent = t("pc_edit");
-      if (profile.name) document.getElementById("pc-avatar").textContent = profile.name.charAt(0).toUpperCase();
+      if (profile.myName) document.getElementById("pc-avatar").textContent = profile.myName.charAt(0).toUpperCase();
       const facts = document.getElementById("pc-facts");
       const addFact = (text) => { const f = document.createElement("span"); f.textContent = text; facts.appendChild(f); };
       if (profile.name) addFact("🤝 " + t("pc_with", { name: profile.name }));
