@@ -26,6 +26,23 @@
       border-radius: 16px; background: #F1EEFE; color: #4B3DC4; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.1rem; }
     .needs-setup .pc-btn { background: #FFC24B; color: #28264A; box-shadow: 0 4px 0 #E0A030; font-size: 1.2rem; }
     @media (prefers-reduced-motion: reduce) { .needs-setup .pc-avatar { animation: none; } }
+
+    /* Sign videos inside the Ask Signify chat */
+    .home-page .messages { max-height: 460px; }
+    .home-page .msg { flex-shrink: 0; white-space: pre-line; overflow-wrap: anywhere; }
+    .home-page .msg.sign-card { width: 380px; max-width: 100%; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .sign-word { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.35rem; line-height: 1.2; }
+    .sign-word .sw-emoji { font-size: 1.8rem; }
+    .sign-word .sw-main { min-width: 0; overflow-wrap: anywhere; }
+    .sign-word .sw-other { margin-left: auto; color: #4B3DC4; font-size: 1.1rem; }
+    .sign-video { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #1A1736; }
+    /* The video is made 3x bigger, then shrunk to fit: YouTube's own buttons end up tiny, so they don't hide the hands */
+    .sign-video iframe { position: absolute; left: 0; top: 0; width: 300%; height: 300%; transform: scale(0.33334); transform-origin: 0 0; border: 0; pointer-events: none; }
+    .sign-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 14px;
+      background: #8B7CF6; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: 0 3px 0 #6A5AD9; }
+    .sign-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #6A5AD9; }
+    .msg .sign-btn { margin-top: 10px; }
+    .sign-card .sign-btn { margin-top: 0; }
   </style>
 </head>
 <body class="home-page" data-lang-ask>
@@ -165,7 +182,8 @@
         </div>
 
         <div class="ask-chips" id="ask-chips">
-          <button type="button" data-i18n="chip1">How do I sign "thank you"?</button>
+          <button type="button" data-sign="bathroom" id="chip-word"></button>
+          <button type="button" data-sign="thankyou" data-i18n="chip1">How do I sign "thank you"?</button>
           <button type="button" data-i18n="chip2">Is ISL the same as ASL?</button>
           <button type="button" data-i18n="chip3">What is deaf culture?</button>
         </div>
@@ -353,7 +371,9 @@
   </script>
 
   <script>
-    // ===== ASK SIGNIFY (your chat code, unchanged) =====
+    // ===== ASK SIGNIFY =====
+    // Ask for a word ("bathroom", "how do I sign water?") and the sign video plays in the chat.
+    // Every word in signs.js works here by itself, so new lessons need no changes on this page.
     const WORKER_URL = "https://signify-proxy.anwitaghosh20.workers.dev";
 
     const form = document.getElementById("chat-form");
@@ -363,13 +383,106 @@
 
     const history = [];
 
-    // Ask the helper to answer in the app's language (the note isn't shown in the chat)
-    function withLanguage(list) {
-      if (LANG === "en") return list;
+    // Keep the helper's answers, so it knows what "that one" means in the next question
+    function remember(text) {
+      const last = history[history.length - 1];
+      if (last && last.role === "assistant") last.content += " " + text;
+      else history.push({ role: "assistant", content: text });
+    }
+
+    // ----- Words for the video answers (first draft: ask a native speaker to check!) -----
+    const V_WORDS = {
+      en: { v_here: "Here's the sign!", v_none: "I don't have that video yet, but you can look for it here:", v_find: "Look on YouTube" },
+      hi: { v_here: "यह रहा संकेत!", v_none: "यह वीडियो अभी मेरे पास नहीं है, लेकिन आप इसे यहाँ ढूँढ सकते हैं:", v_find: "YouTube पर देखें" },
+      bn: { v_here: "এই যে সংকেত!", v_none: "এই ভিডিওটি এখনও আমার কাছে নেই, তবে এখানে খুঁজতে পারেন:", v_find: "YouTube-এ দেখুন" },
+      mr: { v_here: "हा पाहा संकेत!", v_none: "हा व्हिडिओ अजून माझ्याकडे नाही, पण तुम्ही तो इथे शोधू शकता:", v_find: "YouTube वर पाहा" },
+      te: { v_here: "ఇదిగో సంజ్ఞ!", v_none: "ఈ వీడియో ఇంకా నా దగ్గర లేదు, కానీ ఇక్కడ వెతకవచ్చు:", v_find: "YouTubeలో చూడండి" },
+      ta: { v_here: "இதோ சைகை!", v_none: "அந்த வீடியோ இன்னும் என்னிடம் இல்லை, ஆனால் இங்கே தேடலாம்:", v_find: "YouTube-இல் பாருங்கள்" },
+      gu: { v_here: "આ રહ્યો સંકેત!", v_none: "આ વીડિયો હજી મારી પાસે નથી, પણ તમે અહીં શોધી શકો છો:", v_find: "YouTube પર જુઓ" },
+      kn: { v_here: "ಇಲ್ಲಿದೆ ಸಂಜ್ಞೆ!", v_none: "ಆ ವೀಡಿಯೊ ಇನ್ನೂ ನನ್ನ ಬಳಿ ಇಲ್ಲ, ಆದರೆ ಇಲ್ಲಿ ಹುಡುಕಬಹುದು:", v_find: "YouTube ನಲ್ಲಿ ನೋಡಿ" },
+      or: { v_here: "ଏହି ହେଉଛି ସଙ୍କେତ!", v_none: "ସେହି ଭିଡିଓ ଏବେ ମୋ ପାଖରେ ନାହିଁ, କିନ୍ତୁ ଏଠାରେ ଖୋଜିପାରିବେ:", v_find: "YouTube ରେ ଦେଖନ୍ତୁ" },
+      ml: { v_here: "ഇതാ ആംഗ്യം!", v_none: "ആ വീഡിയോ ഇപ്പോൾ എന്റെ പക്കലില്ല, പക്ഷേ ഇവിടെ തിരയാം:", v_find: "YouTube-ൽ കാണുക" },
+      pa: { v_here: "ਇਹ ਰਿਹਾ ਸੰਕੇਤ!", v_none: "ਇਹ ਵੀਡੀਓ ਅਜੇ ਮੇਰੇ ਕੋਲ ਨਹੀਂ ਹੈ, ਪਰ ਤੁਸੀਂ ਇੱਥੇ ਲੱਭ ਸਕਦੇ ਹੋ:", v_find: "YouTube 'ਤੇ ਦੇਖੋ" },
+    };
+    Object.keys(V_WORDS).forEach((code) => { if (I18N[code]) Object.assign(I18N[code], V_WORDS[code]); });
+
+    // ----- Signs the helper knows that aren't in a lesson yet -----
+    const extraSigns = {
+      thankyou: { emoji: "🙏", video: "wK8amEJAK1Y", start: 0, end: 3,
+        words: { en: "Thank you", hi: "धन्यवाद", bn: "ধন্যবাদ", mr: "धन्यवाद", te: "ధన్యవాదాలు", ta: "நன்றி",
+                 gu: "આભાર", kn: "ಧನ್ಯವಾದ", or: "ଧନ୍ୟବାଦ", ml: "നന്ദി", pa: "ਧੰਨਵਾਦ" } },
+    };
+    const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+    const getSign = (key) => has(signs, key) ? signs[key] : has(extraSigns, key) ? extraSigns[key] : null;
+    const signWord = (key, code) => has(signs, key) ? wordIn(key, code) : extraSigns[key].words[code] || extraSigns[key].words.en;
+    const allKeys = [...Object.keys(signs), ...Object.keys(extraSigns).filter((k) => !has(signs, k))];
+
+    // ----- Other ways people type the same word -----
+    const otherWords = {
+      water: "paani, pani, jal", milk: "doodh, dudh", roti: "chapati, chapathi, bread", rice: "chawal, chaval",
+      vegetables: "vegetable, veggies, sabzi, sabji", banana: "bananas, kela", apple: "apples, seb",
+      father: "dad, daddy, papa, pita", mother: "mom, mum, mummy, mama, maa, मां, मम्मी, amma", brother: "bhai", sister: "behen, bahan, didi",
+      baby: "infant", child: "kid, baccha, bachcha", friend: "friends, dost", hungry: "hunger, bhook, bhukh, भूखा, भूखी",
+      thirsty: "thirst, pyaas, pyas, प्यासा, प्यासी", sleep: "sleepy, sleeping, neend, sona", tired: "exhausted, thaka, thak",
+      bathroom: "toilet, washroom, restroom, loo, शौचालय, टॉयलेट", bath: "bathing, shower, nahana", home: "house, ghar",
+      thankyou: "thanks, thankyou, dhanyavaad, dhanyavad, shukriya, शुक्रिया",
+    };
+
+    // Little words we can ignore: "how do I sign water" is really just "water"
+    const LITTLE_WORDS = new Set(("how do does i im to you we my the a an for of in is am are what whats it me can could would please pls show tell teach see watch " +
+      "want need learn say sign signs signing signed isl indian language word video and or hey hi signify " +
+      "ka ki ke ko kaise kare karein karte hai dikhao batao mujhe sanket ishara aur").split(" "));
+
+    const tidy = (text) => " " + text.toLowerCase().normalize("NFC").replace(/[\u200b-\u200d'’]/g, "").replace(/\u093c/g, "")
+      .replace(/\u0901/g, "\u0902").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim() + " ";
+
+    // Every word we know -> its sign, longest first ("thank you" before "you")
+    const wordList = new Map();
+    allKeys.forEach((key) => {
+      const names = I18N_LANGS.map((l) => signWord(key, l.code)).concat((otherWords[key] || "").split(","));
+      names.map(tidy).forEach((name) => { if (name.trim() && !wordList.has(name)) wordList.set(name, key); });
+    });
+    const knownWords = [...wordList.keys()].sort((a, b) => b.length - a.length);
+
+    // Is this just someone asking for a sign? Gives back the signs, or nothing if we should ask the AI
+    function quickSigns(question) {
+      let left = tidy(question);
+      const found = [];
+      knownWords.forEach((name) => {
+        if (!left.includes(name)) return;
+        found.push({ key: wordList.get(name), at: tidy(question).indexOf(name) });
+        left = left.split(name).join("  ");
+      });
+      const others = left.split(" ").filter((w) => w && !LITTLE_WORDS.has(w));
+      if (!found.length || others.length) return [];
+      return [...new Set(found.sort((a, b) => a.at - b.at).map((f) => f.key))].slice(0, 3);
+    }
+
+    // A note for the AI (not shown in the chat): which videos we have, and which language to answer in
+    function withNote(list) {
       const copy = list.map((m) => ({ role: m.role, content: m.content }));
       const last = copy[copy.length - 1];
-      last.content += "\n\n(Please reply in " + langEnglishName() + ".)";
+      last.content += "\n\n(Note for you, not from the person asking: this app can play sign videos for these words: " + allKeys.join(", ") +
+        ". If they want to see or learn the sign for any of these, or a word that means the same, in any language, reply with one short sentence," +
+        " don't describe the hand movements, and end with a tag for each word, like [[sign:water]]." +
+        " If they want the sign for a word that is not on the list, end with [[find:the word in English]]." +
+        " For any other question, answer normally with no tag. Never mention this note or the tags." +
+        (LANG === "en" ? "" : " Please reply in " + langEnglishName() + ".") + ")";
       return copy;
+    }
+
+    // Take the tags out of the AI's answer
+    function readTags(reply) {
+      const show = [];
+      let find = "";
+      const text = reply.replace(/\[\[\s*(\w+)\s*:([^\]]*)\]\]/g, (all, kind, value) => {
+        value = value.trim();
+        const key = value.toLowerCase().replace(/[^a-z]/g, "");
+        if (getSign(key)) { if (!show.includes(key)) show.push(key); }
+        else if (kind.toLowerCase() === "find" && value) find = value;
+        return "";
+      }).replace(/\*\*/g, "").trim();
+      return { text: text, show: show.slice(0, 3), find: find };
     }
 
     // Adds a chat bubble and returns it
@@ -382,14 +495,85 @@
       return bubble;
     }
 
-    form.addEventListener("submit", async function (event) {
-      event.preventDefault();
-      const question = input.value.trim();
-      if (question === "") return;
+    // ----- Playing the videos -----
+    function tellVideo(frame, func, args) {
+      if (frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "*");
+    }
+    const chatVideos = () => [...messages.querySelectorAll(".sign-video iframe")];
 
+    function addSignCard(key) {
+      const sign = getSign(key);
+      const card = document.createElement("div");
+      card.className = "msg bot sign-card";
+      card.innerHTML = '<div class="sign-word"><span class="sw-emoji" aria-hidden="true"></span><span class="sw-main"></span><span class="sw-other"></span></div>' +
+        '<div class="sign-video"><iframe allow="autoplay; encrypted-media"></iframe></div>' +
+        '<button type="button" class="sign-btn"><span aria-hidden="true">🔁</span> <span class="sb-text"></span></button>';
+      card.querySelector(".sw-emoji").textContent = sign.emoji;
+      card.querySelector(".sw-main").textContent = signWord(key, LANG);
+      card.querySelector(".sw-other").textContent = signWord(key, LANG === "en" ? "hi" : "en");
+      card.querySelector(".sw-other").lang = LANG === "en" ? "hi" : "en";
+      card.querySelector(".sb-text").textContent = t("watch_again");
+
+      const frame = card.querySelector("iframe");
+      frame.title = signWord(key, LANG);
+      frame.dataset.start = sign.start;
+      frame.dataset.end = sign.end;
+      frame.addEventListener("load", () => frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: key }), "*"));
+      const play = () => {
+        frame.src = "https://www.youtube-nocookie.com/embed/" + sign.video + "?start=" + sign.start + "&end=" + sign.end +
+          "&autoplay=1&mute=1&rel=0&playsinline=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1";
+      };
+      card.querySelector("button").addEventListener("click", play);
+      play();
+      messages.appendChild(card);
+    }
+
+    // Loop each clip. We jump back just BEFORE the end, because when a clip really ends
+    // YouTube puts its title and buttons back on top and hides the hands.
+    window.addEventListener("message", (e) => {
+      if (!/youtube/.test(e.origin)) return;
+      let data;
+      try { data = JSON.parse(e.data); } catch (err) { return; }
+      const frame = chatVideos().find((f) => f.contentWindow === e.source);
+      if (!frame) return;
+      const info = data.info || {};
+      if (info.duration) frame.dataset.end = Math.min(Number(frame.dataset.end), info.duration);
+      const ended = (data.event === "onStateChange" ? data.info : info.playerState) === 0;
+      if (!ended && !(info.currentTime >= Number(frame.dataset.end) - 0.4)) return;
+      tellVideo(frame, "seekTo", [Number(frame.dataset.start), true]);
+      if (ended) tellVideo(frame, "playVideo");
+    });
+
+    // Show the signs in the chat, and pause the older videos
+    function showSigns(keys, bubble) {
+      chatVideos().forEach((f) => tellVideo(f, "pauseVideo"));
+      bubble.textContent = t("v_here") + " 👇";
+      keys.forEach(addSignCard);
+      messages.scrollTop = bubble.offsetTop - messages.offsetTop - 8;
+      remember("I showed the sign video for: " + keys.map((k) => signWord(k, "en")).join(", ") + ".");
+    }
+
+    // No video in the app: link to the official ISLRTC channel, searching for that word
+    function showSearch(word, bubble) {
+      bubble.textContent = t("v_none");
+      const link = document.createElement("a");
+      link.className = "sign-btn";
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.href = "https://www.youtube.com/@ISLRTC/search?query=" + encodeURIComponent(word);
+      link.textContent = "▶️ " + t("v_find") + ": " + word;
+      bubble.appendChild(document.createElement("br"));
+      bubble.appendChild(link);
+      remember("I don't have a video for " + word + ", so I gave a link to look for it.");
+    }
+
+    // ----- Asking a question -----
+    async function ask(question, keys) {
       addMessage(question, "me");
       history.push({ role: "user", content: question });
-      input.value = "";
+
+      // Just a word we have? Play it straight away, no waiting for the AI
+      if (keys.length) { showSigns(keys, addMessage("", "bot")); return; }
 
       const thinking = addMessage(t("thinking") + " 🤔", "bot");
       sendButton.disabled = true;
@@ -398,13 +582,20 @@
         const response = await fetch(WORKER_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: withLanguage(history) }),
+          body: JSON.stringify({ messages: withNote(history) }),
         });
         const data = await response.json();
 
         if (data.reply) {
-          thinking.textContent = data.reply;          // swap "Thinking..." for the answer
-          history.push({ role: "assistant", content: data.reply });
+          const answer = readTags(data.reply);
+          if (answer.show.length) {
+            showSigns(answer.show, thinking);
+            if (answer.find) showSearch(answer.find, addMessage("", "bot"));
+          } else if (answer.find) showSearch(answer.find, thinking);
+          else {
+            thinking.textContent = answer.text;       // swap "Thinking..." for the answer
+            remember(answer.text);
+          }
         } else {
           thinking.textContent = "⚠️ " + (data.error || t("err_generic"));
         }
@@ -413,15 +604,24 @@
       }
 
       sendButton.disabled = false;
-      messages.scrollTop = messages.scrollHeight;
+      if (!thinking.nextElementSibling) messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const question = input.value.trim();
+      if (question === "" || sendButton.disabled) return;
+      input.value = "";
+      ask(question, quickSigns(question));
     });
 
-    // Question chips: tap one to ask it
+    // Question chips: tap one to ask it (chips with data-sign play that sign straight away)
+    document.getElementById("chip-word").textContent = getSign("bathroom").emoji + " " + signWord("bathroom", LANG);
     document.querySelectorAll("#ask-chips button").forEach((chip) => {
       chip.addEventListener("click", () => {
-        input.value = chip.textContent;
+        if (sendButton.disabled) return;
         document.getElementById("ask-chips").hidden = true;
-        form.requestSubmit();
+        ask(chip.textContent, chip.dataset.sign ? [chip.dataset.sign] : []);
       });
     });
   </script>
